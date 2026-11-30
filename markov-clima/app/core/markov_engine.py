@@ -365,6 +365,61 @@ def markov_property_test(states, P: np.ndarray, k: int = K, valid=None, alpha: f
 
 
 # ---------------------------------------------------------------------------
+# Métricas de decisión (traducen P a preguntas operativas)
+# ---------------------------------------------------------------------------
+
+def expected_visits(P: np.ndarray, i: int, horizon: int) -> np.ndarray:
+    """Días esperados en cada estado durante los próximos `horizon` pasos partiendo de i.
+
+    E[#{1 <= n <= H : X_n = j} | X_0 = i] = sum_{n=1}^{H} p_ij^(n).
+    """
+    P = np.asarray(P, dtype=float)
+    cur, total = np.eye(P.shape[0])[i], np.zeros(P.shape[0])
+    for _ in range(horizon):
+        cur = cur @ P
+        total += cur
+    return total
+
+
+def hit_probability(P: np.ndarray, i: int, j: int, horizon: int) -> float:
+    """P(al menos un paso en j entre n = 1..H | X_0 = i).
+
+    Se anula la columna j (toda probabilidad que entra en j "sale" del sistema):
+    la masa que queda tras H pasos es la probabilidad de no haber visitado j.
+    """
+    Q = np.array(P, dtype=float)
+    Q[:, j] = 0.0
+    avoid = np.eye(Q.shape[0])[i] @ np.linalg.matrix_power(Q, horizon)
+    return float(1.0 - avoid.sum())
+
+
+def run_probability(P: np.ndarray, j: int, r: int) -> float:
+    """P(una racha en j, ya iniciada, dure al menos r pasos) = p_jj^(r-1)  (ley geométrica)."""
+    return float(np.asarray(P, dtype=float)[j, j] ** (r - 1))
+
+
+def mean_first_passage(P: np.ndarray) -> np.ndarray:
+    """M[i, j] = tiempo medio hasta llegar por primera vez a j desde i (M[j, j] = 1/pi_j).
+
+    Para i != j: m_ij = 1 + sum_{k != j} p_ik m_kj, es decir (I - Q_j) m = 1 con Q_j la
+    submatriz de P sin la fila ni la columna j.
+    """
+    P = np.asarray(P, dtype=float)
+    k = P.shape[0]
+    M = np.full((k, k), np.inf)
+    for j in range(k):
+        rest = [s for s in range(k) if s != j]
+        Q = P[np.ix_(rest, rest)]
+        try:
+            m = np.linalg.solve(np.eye(k - 1) - Q, np.ones(k - 1))
+        except np.linalg.LinAlgError:
+            continue
+        M[rest, j] = m
+        M[j, j] = 1.0 + P[j, rest] @ m
+    return M
+
+
+# ---------------------------------------------------------------------------
 # Análisis completo
 # ---------------------------------------------------------------------------
 

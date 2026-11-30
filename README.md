@@ -2,8 +2,12 @@
 
 Este repositorio contiene dos proyectos interactivos basados en Cadenas de Markov en tiempo discreto (3 estados), desarrollados con **Python**, **Streamlit**, **Plotly**, **NumPy**, **Pandas** y **SciPy**:
 
-1. **`markov-clima`**: Analizador estocástico de precipitación diaria (Seco, Lluvia leve, Lluvia intensa) usando la API abierta de Open-Meteo.
-2. **`markov-cripto`**: Analizador estocástico de mercados financieros y criptomonedas (Bajista, Lateral, Alcista) usando CoinGecko y Frankfurter.
+1. **`markov-clima`** — *Alerta temprana de lluvias intensas* para la gestión de riesgos de la Alcaldía de La Paz: precipitación diaria (Seco, Lluvia leve, Lluvia intensa) desde la API abierta de Open-Meteo.
+2. **`markov-cripto`** — *Monitor de riesgo de mercado* para plataformas de intercambio cripto (tipo Binance): retornos diarios de BTC, ETH y divisas de referencia (Bajista, Lateral, Alcista) desde CoinGecko y Frankfurter.
+
+Ambas abren con un **🎯 Panel de decisión** (nivel de alerta BAJO/MEDIO/ALTO para mañana, probabilidad del evento en la semana, días esperados en el mes, duración de rachas y tiempo hasta el próximo evento) y conservan las 7 pestañas técnicas del Capítulo 3.
+
+**Material de exposición:** `Presentacion_Cadenas_de_Markov_DAT262.pptx` (presentación única, 40 diapositivas con notas del orador), `GUION.md` / `docs/Guion_Exposicion_Markov.pdf` (guion único para leer por diapositiva, con el sistema apartado por apartado y los datos de desarrollo) y `GUIA_EXPOSICION.md` / `docs/Guia_Exposicion_Markov.pdf` (guía técnica de la matemática).
 
 ---
 
@@ -39,11 +43,12 @@ procesos-estocasticos-markov/
 ## 📐 Teoría DAT262 (Cap. 3) → código → interfaz
 
 Ambos proyectos comparten el mismo motor (`app/core/markov_engine.py`) y la misma interfaz
-(`app/ui/components.py`); solo cambian los datos y la discretización. La app está organizada
-como un recorrido en pestañas que sigue el orden del capítulo:
+(`app/ui/components.py`); solo cambian los datos y la discretización. La app abre con un panel de decisión y luego
+sigue un recorrido en pestañas en el orden del capítulo:
 
 | Pestaña | Concepto (DAT262) | Fórmula | Función del motor |
 |---|---|---|---|
+| 🎯 Panel de decisión | Indicadores para el cliente: alerta, primer paso, días esperados, rachas | $p_{ia}/\pi_a,\ 1-\mathbf e_iQ_a^H\mathbf 1,\ \sum_n p^{(n)}_{ia},\ m_{ij}$ | `hit_probability`, `expected_visits`, `run_probability`, `mean_first_passage` |
 | ① Datos y estados | Def. 1.1 proceso estocástico, espacio de estados | $X:T\times\Omega\to S$ | `discretize.py` |
 | ② Matriz P | Def. 3.1 matriz estocástica (+ IC 95 %) | $\hat p_{ij}=N_{ij}/N_{i\cdot}$ | `transition_counts`, `transition_matrix`, `transition_ci` |
 | ③ Propiedad de Markov | Ausencia de memoria (contraste χ² de Anderson–Goodman) | $P(j\mid i,h)=p_{ij}$ | `markov_property_test` |

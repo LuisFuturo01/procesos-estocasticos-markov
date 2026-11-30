@@ -1,8 +1,11 @@
 """Componentes de visualización compartidos (Plotly + Streamlit).
 
-La interfaz sigue el orden del Capítulo 3 de DAT262: datos -> estados -> P ->
-propiedad de Markov -> P^n -> pi -> convergencia/ergodicidad. En cada paso se
-muestra la fórmula, la fórmula evaluada con los datos y una interpretación.
+La interfaz tiene dos capas:
+1. Panel de decisión: traduce la cadena de Markov a las preguntas operativas
+   del cliente (alerta de mañana, riesgo semanal, días esperados, rachas).
+2. Fundamento técnico: sigue el orden del Capítulo 3 de DAT262 (datos -> estados
+   -> P -> propiedad de Markov -> P^n -> pi -> convergencia/ergodicidad), con la
+   fórmula, la fórmula evaluada con los datos y una interpretación.
 """
 from __future__ import annotations
 
@@ -31,10 +34,78 @@ class Domain:
     variable: str              # qué se observa cada paso
     reading: list[str] = field(default_factory=list)  # lectura de cada estado
     markov_hint: str = ""      # sugerencia si se rechaza la propiedad de Markov
+    # --- Caso de aplicación real -------------------------------------------
+    icon: str = "📈"
+    title: str = ""            # título de la aplicación
+    client: str = ""           # para quién es la herramienta
+    problem: str = ""          # problemática del cliente (markdown)
+    questions: list[str] = field(default_factory=list)  # preguntas de negocio
+    alert_state: int = 0       # estado de riesgo que se vigila
+    alert_name: str = ""       # "lluvia intensa", "día bajista"
+    actions: list[list[str]] = field(default_factory=list)  # acciones por nivel bajo/medio/alto
+    why: dict[str, str] = field(default_factory=dict)       # para qué sirve cada pestaña
+    disclaimer: str = ""
+    accent: str = "#4F8BF9"
 
 
 LAYOUT = dict(margin=dict(l=10, r=10, t=50, b=10), hovermode="closest",
               legend=dict(orientation="h", yanchor="top", y=-0.2, x=0))
+
+LEVELS = [("BAJO", "#30A46C", "🟢"), ("MEDIO", "#E3A21A", "🟡"), ("ALTO", "#E5484D", "🔴")]
+
+
+def apply_style(dom: Domain):
+    """Estilo visual común: tarjetas, encabezado y recuadros de negocio."""
+    a = dom.accent
+    st.markdown(f"""<style>
+    .block-container {{padding-top: 2.2rem; max-width: 1280px;}}
+    .hero {{background: linear-gradient(120deg, {a} 0%, {a}CC 55%, {a}88 100%); color: #fff;
+            border-radius: 18px; padding: 26px 30px 20px; margin-bottom: 14px;}}
+    .hero .tag {{display:inline-block; background: rgba(255,255,255,.18); border-radius: 999px;
+                 padding: 3px 12px; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase;}}
+    .hero h1 {{color:#fff; font-size: 2.05rem; margin: 8px 0 6px; padding: 0;}}
+    .hero p {{color: rgba(255,255,255,.93); font-size: 1rem; margin: 0 0 10px; line-height: 1.5;}}
+    .hero .q {{display:inline-block; background: rgba(0,0,0,.18); border-radius: 10px;
+               padding: 6px 11px; margin: 4px 6px 0 0; font-size: .86rem;}}
+    .why {{border-left: 5px solid {a}; background: {a}14; border-radius: 10px;
+           padding: 11px 16px; margin: 4px 0 16px; font-size: .95rem;}}
+    .why b {{color: {a};}}
+    .alertbox {{border-radius: 16px; padding: 18px 22px; color: #fff; margin: 6px 0 12px;}}
+    .alertbox .lvl {{font-size: 1.9rem; font-weight: 800; letter-spacing: .03em;}}
+    .alertbox ul {{margin: 6px 0 0 18px;}}
+    .kpi {{border-radius: 14px; padding: 14px 16px; border: 1px solid rgba(128,128,128,.25);
+           background: rgba(128,128,128,.06); height: 100%;}}
+    .kpi .lab {{font-size: .82rem; opacity: .8;}}
+    .kpi .val {{font-size: 1.85rem; font-weight: 800; color: {a}; line-height: 1.2;}}
+    .kpi .sub {{font-size: .8rem; opacity: .75;}}
+    .section {{font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; opacity: .65;
+               margin: 18px 0 4px;}}
+    </style>""", unsafe_allow_html=True)
+
+
+def hero(dom: Domain):
+    """Encabezado con el caso de aplicación: cliente, problema y preguntas."""
+    qs = "".join(f'<span class="q">❓ {q}</span>' for q in dom.questions)
+    st.markdown(f"""<div class="hero"><span class="tag">Caso de aplicación · {dom.client}</span>
+    <h1>{dom.icon} {dom.title}</h1><p>{dom.problem}</p>{qs}</div>""", unsafe_allow_html=True)
+
+
+def why(dom: Domain, key: str):
+    """Recuadro «para qué le sirve al cliente» al inicio de cada pestaña técnica."""
+    if dom.why.get(key):
+        st.markdown(f'<div class="why"><b>💼 Para qué le sirve al cliente:</b> {dom.why[key]}</div>',
+                    unsafe_allow_html=True)
+
+
+def kpi(col, label: str, value: str, sub: str = ""):
+    col.markdown(f'<div class="kpi"><div class="lab">{label}</div><div class="val">{value}</div>'
+                 f'<div class="sub">{sub}</div></div>', unsafe_allow_html=True)
+
+
+def risk_level(p: float, base: float) -> int:
+    """0 bajo, 1 medio, 2 alto según cuántas veces supera p al nivel habitual (base = π)."""
+    ratio = p / base if base > 0 else np.inf
+    return 2 if ratio >= 1.5 else 1 if ratio >= 1.0 else 0
 
 
 # ---------------------------------------------------------------------------
@@ -73,36 +144,46 @@ def note(text: str):
 # ---------------------------------------------------------------------------
 
 def render_analysis(states, dom: Domain, n_steps: int, pi0_state: int, *,
-                    valid=None, data_view: Callable[[], None] | None = None):
+                    valid=None, data_view: Callable[[], None] | None = None, today_note: str = "",
+                    today_state: int | None = None):
     k = len(dom.labels)
     res = me.analyze(states, k, valid)
-    P, pi, mu = res["P"], res["pi"], res["mu"]
-    erg, mk = res["ergodicity"], res["markov"]
+    P, pi = res["P"], res["pi"]
 
     _header(res, dom)
 
-    tabs = st.tabs(["① Datos y estados", "② Matriz P", "③ Propiedad de Markov",
+    tabs = st.tabs(["🎯 Panel de decisión", "① Datos y estados", "② Matriz P", "③ Propiedad de Markov",
                     "④ Predicción Pⁿ", "⑤ Distribución estacionaria π",
                     "⑥ Convergencia y ergodicidad", "📘 Teoría DAT262"])
     with tabs[0]:
-        _tab_data(states, res, dom, data_view)
+        _tab_decision(res, dom, n_steps, pi0_state, today_note, today_state)
     with tabs[1]:
-        _tab_matrix(res, dom)
+        why(dom, "datos")
+        _tab_data(states, res, dom, data_view)
     with tabs[2]:
-        _tab_markov(res, dom)
+        why(dom, "matriz")
+        _tab_matrix(res, dom)
     with tabs[3]:
-        _tab_nstep(P, pi, dom, n_steps, pi0_state)
+        why(dom, "markov")
+        _tab_markov(res, dom)
     with tabs[4]:
-        _tab_stationary(res, dom)
+        why(dom, "pn")
+        _tab_nstep(P, pi, dom, n_steps, pi0_state)
     with tabs[5]:
-        _tab_convergence(res, dom, n_steps, pi0_state)
+        why(dom, "pi")
+        _tab_stationary(res, dom)
     with tabs[6]:
+        why(dom, "conv")
+        _tab_convergence(res, dom, n_steps, pi0_state)
+    with tabs[7]:
         _tab_theory(dom)
     return res
 
 
 def _header(res, dom: Domain):
-    pi, mu, k = res["pi"], res["mu"], len(dom.labels)
+    pi, k = res["pi"], len(dom.labels)
+    st.markdown('<div class="section">Situación histórica (lo que dicen los datos)</div>',
+                unsafe_allow_html=True)
     cols = st.columns(k + 1)
     cols[0].metric("Transiciones observadas", f"{res['n_trans']:,}",
                    f"{res['n_obs']:,} {dom.steps} de datos", delta_color="off", border=True,
@@ -110,11 +191,13 @@ def _header(res, dom: Domain):
     for i in range(k):
         cols[i + 1].metric(
             f"π{i + 1} · {dom.short[i]}", pct(pi[i]),
-            f"μ{i + 1} = {fmt_time(mu[i])} {dom.steps}", delta_color="off", border=True,
+            f"≈ {pi[i] * 30:.0f} de cada 30 {dom.steps}",
+            delta_color="off", border=True,
             help=f"Fracción del tiempo a largo plazo en {dom.labels[i]} (π{i + 1}) y "
                  f"tiempo medio de retorno μ{i + 1} = 1/π{i + 1}.")
 
     erg, mk = res["ergodicity"], res["markov"]
+    st.markdown('<div class="section">Confiabilidad del modelo</div>', unsafe_allow_html=True)
     a, b, c = st.columns(3)
     (a.success if erg["ergodic"] else a.warning)(
         "Cadena **ergódica**: π existe, es única y no depende del inicio." if erg["ergodic"]
@@ -129,6 +212,102 @@ def _header(res, dom: Domain):
         st.warning("Sin datos para " + ", ".join(dom.labels[i] for i in res["unobserved"])
                    + ": su fila de P se rellenó con 1/3 y no es interpretable. "
                    "Ajusta los umbrales o amplía el rango de fechas.")
+
+
+# ---------------------------------------------------------------------------
+# 🎯 Panel de decisión
+# ---------------------------------------------------------------------------
+
+def _tab_decision(res, dom: Domain, n: int, s0: int, today_note: str, today_state: int | None = None):
+    P, pi = res["P"], res["pi"]
+    k, a = len(dom.labels), dom.alert_state
+    horizon = max(n, 7)
+    M = me.mean_first_passage(P)
+
+    p_tom = float(P[s0, a])
+    lvl = risk_level(p_tom, pi[a])
+    name, color, dot = LEVELS[lvl]
+    ratio = p_tom / pi[a] if pi[a] > 0 else np.inf
+    acts = dom.actions[lvl] if len(dom.actions) > lvl else []
+
+    if today_state is None or today_state == s0:
+        st.markdown(f"#### Hoy: **{dom.labels[s0]}** {('· ' + today_note) if today_note else ''}")
+    else:
+        st.markdown(f"#### Escenario: si hoy fuera **{dom.labels[s0]}**")
+        st.caption(f"Estado real: {dom.labels[today_state]}" + (f" · {today_note}" if today_note else "")
+                   + ". Para volver al estado real, cámbialo en «Estado de hoy» (barra lateral).")
+    left, right = st.columns([5, 4])
+    with left:
+        items = "".join(f"<li>{x}</li>" for x in acts)
+        st.markdown(
+            f'<div class="alertbox" style="background:{color}">'
+            f'<div>{dot} Nivel de alerta para mañana</div><div class="lvl">{name}</div>'
+            f'<div>P({dom.alert_name} mañana) = <b>{pct(p_tom)}</b> · lo habitual es {pct(pi[a])} '
+            f'(<b>{ratio:.2f}×</b>)</div><ul>{items}</ul></div>', unsafe_allow_html=True)
+    with right:
+        tom = P[s0]
+        fig = go.Figure(go.Bar(x=tom, y=dom.short, orientation="h", marker_color=dom.colors,
+                               text=[pct(x) for x in tom], textposition="outside",
+                               hovertemplate="%{y}: %{x:.1%}<extra></extra>"))
+        fig.update_xaxes(range=[0, 1.15], tickformat=".0%")
+        fig.update_yaxes(autorange="reversed")
+        chart(fig, title="¿Cómo estará mañana?", height=250, showlegend=False)
+
+    e30 = me.expected_visits(P, s0, 30)
+    hitw = me.hit_probability(P, s0, a, 7)
+    c = st.columns(4)
+    kpi(c[0], f"Próximos 7 {dom.steps}", pct(hitw),
+        f"probabilidad de al menos un {dom.step} de {dom.alert_name}")
+    kpi(c[1], f"Próximos 30 {dom.steps}", f"{e30[a]:.1f} {dom.steps}",
+        f"de {dom.alert_name} esperados (lo habitual: {pi[a] * 30:.1f})")
+    kpi(c[2], "Si empieza una racha", f"{1 / (1 - P[a, a]):.1f} {dom.steps}",
+        f"dura en promedio · P(≥ 3 {dom.steps}) = {pct(me.run_probability(P, a, 3))}")
+    nxt = M[s0, a]
+    kpi(c[3], "Próximo evento", f"{fmt_time(nxt)} {dom.steps}",
+        f"tiempo medio hasta el próximo {dom.step} de {dom.alert_name}"
+        + (" (desde hoy, que ya lo es)" if s0 == a else ""))
+
+    st.markdown(f"##### Pronóstico probabilístico de los próximos {horizon} {dom.steps}")
+    traj = me.convergence(P, np.eye(k)[s0], horizon)[1:]
+    days = [f"+{d}" for d in range(1, horizon + 1)]
+    fig = go.Figure()
+    for j in range(k):
+        fig.add_bar(x=days, y=traj[:, j], name=dom.short[j], marker_color=dom.colors[j],
+                    hovertemplate="%{x}: %{y:.1%}<extra>" + dom.short[j] + "</extra>")
+    fig.add_scatter(x=days, y=[pi[a]] * horizon, mode="lines", name=f"{dom.alert_name}: nivel habitual",
+                    line=dict(color="#888", dash="dot", width=2))
+    fig.update_yaxes(tickformat=".0%", range=[0, 1], title="Probabilidad")
+    fig.update_xaxes(title=f"{dom.steps.capitalize()} a partir de hoy")
+    chart(fig, barmode="stack", bargap=0.2, height=360)
+    note(f"Cada barra es la distribución πₙ = π₀·Pⁿ para el {dom.step} n. El efecto del estado de hoy se "
+         f"diluye en ≈ {res['mixing']} {dom.steps}: más allá, el mejor pronóstico es el nivel habitual π.")
+
+    st.markdown("##### Escenarios: ¿y si hoy fuera otro estado?")
+    rows = []
+    for i in range(k):
+        rows.append({
+            "Si hoy es": dom.labels[i],
+            f"P({dom.alert_name} mañana)": pct(P[i, a]),
+            "Nivel": LEVELS[risk_level(P[i, a], pi[a])][2] + " " + LEVELS[risk_level(P[i, a], pi[a])][0],
+            f"P(≥1 en 7 {dom.steps})": pct(me.hit_probability(P, i, a, 7)),
+            f"{dom.steps.capitalize()} esperados en 30": f"{me.expected_visits(P, i, 30)[a]:.1f}",
+            "Tiempo medio al próximo": f"{fmt_time(M[i, a])} {dom.steps}",
+        })
+    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+
+    with st.expander("🔬 Cómo se calcula cada indicador (fundamento matemático)"):
+        st.latex(r"P(X_1=%d\mid X_0=i)=p_{i%d}\qquad\text{nivel}=\frac{p_{i%d}}{\pi_%d}"
+                 % (a + 1, a + 1, a + 1, a + 1))
+        st.latex(r"P(\exists\,n\le H:\ X_n=j\mid X_0=i)=1-\mathbf e_i\,Q_j^{H}\,\mathbf 1,"
+                 r"\qquad Q_j=P\ \text{con la columna } j \text{ en cero}")
+        st.latex(r"E\big[\#\{n\le H: X_n=j\}\big]=\sum_{n=1}^{H}p^{(n)}_{ij}")
+        st.latex(r"P(\text{racha en } j \ge r)=p_{jj}^{\,r-1},\qquad \bar d_j=\frac{1}{1-p_{jj}}")
+        st.latex(r"m_{ij}=1+\sum_{k\ne j}p_{ik}\,m_{kj}\quad(\text{tiempo medio de primer paso}),"
+                 r"\qquad m_{jj}=\frac{1}{\pi_j}")
+        st.markdown("Niveles: **ALTO** si la probabilidad de mañana es ≥ 1.5 veces la habitual (πⱼ), "
+                    "**MEDIO** si está entre 1 y 1.5 veces, **BAJO** si es menor que la habitual.")
+    if dom.disclaimer:
+        st.caption(dom.disclaimer)
 
 
 # ---------------------------------------------------------------------------
