@@ -1,4 +1,5 @@
 import sys
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -15,13 +16,65 @@ from app.core.discretize import (  # noqa: E402
 from app.services.data_fetcher import (  # noqa: E402
     CITIES, consecutive_mask, get_precipitation, get_static_date_range, has_static_data,
 )
-from app.ui.components import Domain, chart, render_analysis  # noqa: E402
+from app.ui.components import Domain, apply_style, chart, hero, render_analysis  # noqa: E402
 
-st.set_page_config(page_title="Markov · Clima", page_icon="🌦️", layout="wide")
-st.title("🌦️ Analizador estocástico del clima")
-st.markdown("¿Si hoy llovió, qué tan probable es que mañana también llueva? Modelamos la "
-            "precipitación diaria como una **cadena de Markov en tiempo discreto** de 3 estados "
-            "y aplicamos paso a paso la teoría del **Capítulo 3 de DAT262**.")
+st.set_page_config(page_title="Riesgo de lluvias · La Paz", page_icon="🌧️", layout="wide")
+
+# ---------------------------------------------------------------------------
+# Caso de aplicación: gestión de riesgos por lluvias en La Paz
+# ---------------------------------------------------------------------------
+BASE = Domain(
+    labels=LABELS, short=SHORT, colors=COLORS, step="día", steps="días", rules_latex="",
+    omega="", variable="Rₜ = precipitación acumulada del día t (mm), fuente Open-Meteo.",
+    reading=["día sin lluvia (o por debajo del umbral seco).",
+             "llovizna o lluvia moderada: el suelo empieza a saturarse.",
+             "evento de lluvia fuerte: riesgo de mazamorras, deslizamientos y desbordes."],
+    markov_hint="En La Paz suele deberse a la estacionalidad: con **Temporada = Época de lluvias** "
+                "la prueba ya no rechaza H₀, porque dentro de una temporada P sí es aproximadamente constante.",
+    icon="🌧️", title="Alerta temprana de lluvias intensas — La Paz",
+    client="Gestión de Riesgos · Gobierno Autónomo Municipal de La Paz",
+    problem="La Paz está construida sobre laderas inestables, quebradas y ríos embovedados. En época de "
+            "lluvias, los días de <b>lluvia intensa</b> —y sobre todo varios seguidos— saturan el suelo y "
+            "provocan mazamorras, deslizamientos y desbordes (granizada de febrero de 2002, "
+            "megadeslizamiento de 2011). La Alcaldía debe decidir <b>con anticipación</b> cuántas cuadrillas, "
+            "maquinaria y alertas activar. Este sistema convierte el historial de lluvias en "
+            "<b>probabilidades para planificar</b>.",
+    questions=["¿Qué probabilidad hay de lluvia intensa mañana?",
+               "¿Cuántos días de lluvia intensa esperar este mes?",
+               "Si empezó a llover fuerte, ¿cuánto durará?",
+               "¿Cuándo llega el próximo evento?"],
+    alert_state=2, alert_name="lluvia intensa",
+    actions=[
+        ["Operación normal: limpieza preventiva de sumideros, cunetas y canales.",
+         "Monitoreo rutinario de puntos críticos."],
+        ["Pre-alerta: cuadrillas y maquinaria en guardia.",
+         "Revisar quebradas, ríos embovedados y laderas con antecedentes.",
+         "Avisar a juntas vecinales de zonas de riesgo."],
+        ["Alerta: activar el Centro de Operaciones de Emergencia municipal.",
+         "Desplegar cuadrillas y maquinaria en zonas de riesgo antes del evento.",
+         "Mensajes a la población y monitoreo continuo de laderas."],
+    ],
+    why={
+        "datos": "convierte milímetros de lluvia en tres niveles operativos que el personal de riesgos ya "
+                 "usa para decidir: sin lluvia, lluvia leve (suelo saturándose) y lluvia intensa (riesgo).",
+        "matriz": "es la «tabla de comportamiento» de la lluvia en La Paz: dado cómo está hoy, qué tan "
+                  "probable es cada nivel mañana. Es la base de la alerta del día siguiente.",
+        "markov": "verifica que se pueda confiar en el modelo: si basta con saber cómo llovió hoy para "
+                  "pronosticar mañana. Con datos de todo el año falla por la estacionalidad; dentro de "
+                  "la época de lluvias, que es cuando opera el plan de emergencias, sí se cumple.",
+        "pn": "permite planificar la semana: probabilidad de cada nivel dentro de n días, para programar "
+              "turnos de cuadrillas y alquiler de maquinaria.",
+        "pi": "da el comportamiento de largo plazo: cuántos días de lluvia intensa hay que presupuestar "
+              "por mes o por temporada, cada cuánto se repiten y cuánto duran las rachas.",
+        "conv": "indica hasta cuántos días adelante tiene sentido un pronóstico basado en el día de hoy; "
+                "más allá, lo correcto es planificar con el promedio de la temporada.",
+    },
+    disclaimer="Caso de aplicación académico (DAT262). Complementa —no reemplaza— los pronósticos "
+               "meteorológicos oficiales y los sistemas de alerta municipales.",
+    accent="#1F6FB2",
+)
+apply_style(BASE)
+hero(BASE)
 
 static_available = has_static_data()
 
@@ -50,18 +103,15 @@ with st.sidebar:
                           help="P se supone constante en el tiempo (homogénea). En La Paz la lluvia es "
                                "muy estacional: estimar P solo con una temporada hace el modelo más fiel.")
 
-    st.subheader("2 · Estados")
+    st.subheader("2 · Niveles de lluvia")
     leve = st.number_input("Umbral seco (mm)", 0.0, 10.0, 0.0, 0.1,
                            help="Días con precipitación ≤ este valor se consideran secos (S1).")
     intensa = st.number_input("Umbral lluvia intensa (mm)", 0.5, 100.0, 5.0, 0.5,
-                              help="Días con precipitación ≥ este valor son lluvia intensa (S3).")
+                              help="Días con precipitación ≥ este valor son lluvia intensa (S3): el nivel "
+                                   "que activa el riesgo.")
     if intensa <= leve:
         st.error("El umbral de lluvia intensa debe ser mayor que el umbral seco.")
         st.stop()
-
-    st.subheader("3 · Predicción")
-    n_steps = st.slider("Horizonte n (días)", 1, 30, 7)
-    inicio = st.selectbox("Estado de hoy (π₀)", range(3), format_func=lambda i: LABELS[i])
 
 if len(rango) != 2:
     st.info("Selecciona fecha inicial y final.")
@@ -78,7 +128,7 @@ except Exception as exc:
 src = df.attrs.get("source", "")
 if src == "static-fallback":
     st.warning("Open-Meteo no respondió: se usan los datos locales de data.json (La Paz).")
-st.caption(f"📍 {city} · {rango[0]} → {rango[1]} · fuente: "
+st.caption(f"📍 {city} · {rango[0]} → {rango[1]} · temporada: {season} · fuente: "
            + {"static": "data.json local", "api": "Open-Meteo (descargado ahora)",
               "cache": "Open-Meteo (caché SQLite)", "static-fallback": "data.json local"}.get(src, src))
 
@@ -91,6 +141,14 @@ if len(df) < 30:
 states = precip_to_states(df["value"], leve, intensa)
 valid = consecutive_mask(df["date"])
 df["estado"] = states
+last = df.iloc[-1]
+
+with st.sidebar:
+    st.subheader("3 · Pronóstico")
+    n_steps = st.slider("Horizonte n (días)", 1, 30, 7)
+    inicio = st.selectbox("Estado de hoy (π₀)", range(3), index=int(states[-1]),
+                          format_func=lambda i: LABELS[i],
+                          help="Por defecto, el estado del último día con datos.")
 
 
 def data_view():
@@ -122,15 +180,8 @@ def data_view():
                    "(p. ej. 31-mar → 1-dic) se excluyen del conteo.")
 
 
-dom = Domain(
-    labels=LABELS, short=SHORT, colors=COLORS, step="día", steps="días",
-    rules_latex=rules_latex(leve, intensa),
-    omega="todas las secuencias posibles de lluvia diaria en " + city.split(",")[0] + ".",
-    variable="Rₜ = precipitación acumulada del día t (mm), fuente Open-Meteo.",
-    reading=["día sin lluvia (o por debajo del umbral seco).",
-             "llovizna o lluvia moderada.",
-             "evento de lluvia fuerte."],
-    markov_hint="En La Paz suele deberse a la estacionalidad: con **Temporada = Época de lluvias** "
-                "la prueba ya no rechaza H₀, porque dentro de una temporada P sí es aproximadamente constante.",
-)
-render_analysis(states, dom, n_steps, inicio, valid=valid, data_view=data_view)
+dom = replace(BASE, rules_latex=rules_latex(leve, intensa),
+              omega="todas las secuencias posibles de lluvia diaria en " + city.split(",")[0] + ".")
+render_analysis(states, dom, n_steps, inicio, valid=valid, data_view=data_view,
+                today_note=f"último dato: {last['date']:%d/%m/%Y} ({last['value']:.1f} mm)",
+                today_state=int(states[-1]))

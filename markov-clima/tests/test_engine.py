@@ -77,6 +77,29 @@ def test_convergencia_y_autovalores():
     assert n is not None and 5 <= n <= 20  # "en unas 10 horas" (Figura 3.1)
 
 
+def test_metricas_de_decision():
+    P, pi = P_SERVIDOR, me.stationary(P_SERVIDOR)
+    # Un paso: la probabilidad de visitar j es p_ij; los días esperados suman H.
+    for i in range(3):
+        for j in range(3):
+            assert np.isclose(me.hit_probability(P, i, j, 1), P[i, j])
+        assert np.isclose(me.expected_visits(P, i, 30).sum(), 30)
+    # A largo plazo los días esperados en j por paso tienden a pi_j.
+    assert np.allclose(me.expected_visits(P, 2, 5000) / 5000, pi, atol=1e-3)
+    # Visitar j es cada vez más probable con el horizonte y tiende a 1.
+    h = [me.hit_probability(P, 0, 2, n) for n in (1, 5, 20, 200)]
+    assert h == sorted(h) and h[-1] > 0.999
+    assert np.isclose(me.run_probability(P, 0, 3), 0.9 ** 2)
+    # Tiempos de primer paso: diagonal = 1/pi (Kac) y coherencia con la simulación.
+    M = me.mean_first_passage(P)
+    assert np.allclose(np.diag(M), 1 / pi)
+    x = me.simulate(P, 0, 200_000, seed=1)
+    hits = np.flatnonzero(x == 2)
+    starts = np.flatnonzero(x == 0)
+    nxt = hits[np.searchsorted(hits, starts[starts < hits[-1]])] - starts[starts < hits[-1]]
+    assert np.isclose(nxt.mean(), M[0, 2], rtol=0.05)
+
+
 def test_clasificacion_reducible_y_periodica():
     red = np.array([[1, 0, 0], [.5, .5, 0], [0, 0, 1.]])
     assert not me.is_irreducible(red)

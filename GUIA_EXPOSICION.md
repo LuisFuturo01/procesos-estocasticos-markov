@@ -8,7 +8,9 @@ está hablando. Al final hay un **guión de exposición** y un banco de **pregun
 
 Los números y capturas se obtuvieron con los datos locales del repositorio
 (`markov-clima/data.json` y `markov-cripto/data.json`) y los valores por defecto de la app.
-Versión PDF: `docs/Guia_Exposicion_Markov.pdf`.
+Versión PDF: `docs/Guia_Exposicion_Markov.pdf`. **El guion para leer en la exposición está en `GUION.md`** (uno solo, por diapositiva) y la presentación en `Presentacion_Cadenas_de_Markov_DAT262.pptx`.
+
+**Casos de aplicación:** la app de clima es una *alerta temprana de lluvias intensas* para la gestión de riesgos de la Alcaldía de La Paz; la app de mercado es un *monitor de riesgo* para plataformas de intercambio cripto (tipo Binance). Ambas abren con un **🎯 Panel de decisión** y conservan las 7 pestañas técnicas que se explican aquí.
 
 **Cómo leer las capturas:** cada figura indica su ubicación con 📍
 *App › Pestaña › Apartado*, y cada bloque del guión indica 🖼️ la diapositiva a proyectar.
@@ -24,9 +26,8 @@ Versión PDF: `docs/Guia_Exposicion_Markov.pdf`.
 5. Recorrido por la interfaz, pestaña por pestaña
 6. Pruebas unitarias y fe de erratas
 7. Resultados con los datos reales (resumen)
-8. Correspondencia diapositivas ↔ sistema
-9. Guión de exposición (~20 minutos)
-10. Preguntas probables del jurado y respuestas
+8. Presentación y guion
+9. Preguntas probables del jurado y respuestas
 
 ---
 
@@ -290,6 +291,34 @@ los tres estados tienen datos suficientes. 📍 App Cripto (USD/EUR) › ① Dat
   1. ¿Cadena **ergódica**? (π existe, es única y no depende del inicio)
   2. **Propiedad de Markov**: p-valor y si se rechaza al 5 %.
   3. **Tiempo de mezcla**: "la cadena olvida su estado inicial en ≈ t_mix días".
+
+---
+
+### 🎯 Panel de decisión — *la matemática traducida a decisiones del cliente*
+
+Es la primera pestaña de ambas apps. Toma el **estado de hoy** (por defecto, el último dato real) y
+la matriz P estimada, y responde las preguntas del cliente:
+
+| Indicador | Fórmula | Función |
+|---|---|---|
+| Nivel de alerta (BAJO / MEDIO / ALTO) | p_{i,a} / π_a (ALTO si ≥ 1.5, MEDIO si ≥ 1) | `risk_level` |
+| P(al menos un evento en H días) | 1 − e_i·Q_a^H·1, Q_a = P con la columna a en cero | `hit_probability` |
+| Días esperados del evento en 30 días | Σₙ₌₁³⁰ p_{i,a}⁽ⁿ⁾ | `expected_visits` |
+| Duración de una racha y P(≥ r días) | 1/(1 − p_aa), p_aa^(r−1) | `run_probability` |
+| Tiempo medio hasta el próximo evento | m_ij = 1 + Σ_{k≠j} p_ik m_kj | `mean_first_passage` |
+
+![Figura P1](docs/capturas/p_alerta.jpg)
+*Figura P1. Clima con el dato real del 22/10/2026 (8.2 mm, lluvia intensa): P(lluvia intensa
+mañana) = 48.2 % frente a 17.6 % habitual → 2.74× → **ALTO**, con las acciones de la Alcaldía.
+📍 App Clima › 🎯 Panel de decisión.*
+
+![Figura P2](docs/capturas/p_kpis.jpg)
+*Figura P2. Indicadores: 76 % de al menos un día intenso en 7 días, 5.9 días intensos esperados en
+30, racha media de 1.9 días, próximo evento en 5.69 días. 📍 App Clima › 🎯 Panel de decisión.*
+
+![Figura P3](docs/capturas/k_alerta.jpg)
+*Figura P3. Mercado: si hoy fue bajista, P(bajista mañana) = 25.9 % frente a 22 % → 1.18× →
+**MEDIO**. 📍 App Cripto › 🎯 Panel de decisión (Estado de hoy = S1 Bajista).*
 
 ---
 
@@ -669,223 +698,17 @@ Umbrales USD/EUR calculados: −0.217 % y +0.204 %.
 
 ---
 
-## 8. Correspondencia diapositivas ↔ sistema
+## 8. Presentación y guion
 
-Las presentaciones (`markov-clima/Analizador_Estocástico_del_Clima_en_La_Paz.pptx` y
-`markov-cripto/Analizador_Estocástico_Cripto.pptx`) se exportaron como imágenes en
-`docs/diapositivas/`. Esta tabla indica qué apartado del sistema explica cada una.
-
-### 8.1 Presentación del clima (15 diapositivas)
-
-<table class="slides">
-<tr><td><img src="docs/diapositivas/clima-01.jpg"><br><b>C1 · Portada</b></td>
-<td><img src="docs/diapositivas/clima-02.jpg"><br><b>C2 · Motivación</b>: por qué un modelo probabilístico (§1)</td></tr>
-<tr><td><img src="docs/diapositivas/clima-03.jpg"><br><b>C3 · Espacio de estados</b> → pestaña ① (§4.1, Fig. 10)</td>
-<td><img src="docs/diapositivas/clima-04.jpg"><br><b>C4 · Propiedad de Markov</b> → pestaña ③ (Fig. 15)</td></tr>
-<tr><td><img src="docs/diapositivas/clima-05.jpg"><br><b>C5 · Matriz P</b> → pestaña ② (Fig. 11)</td>
-<td><img src="docs/diapositivas/clima-06.jpg"><br><b>C6 · Predicción Pⁿ</b> → pestaña ④ (Fig. 20–21)</td></tr>
-<tr><td><img src="docs/diapositivas/clima-07.jpg"><br><b>C7 · Estacionaria π</b> → pestaña ⑤ (Fig. 23)</td>
-<td><img src="docs/diapositivas/clima-08.jpg"><br><b>C8 · Tiempos de retorno μᵢ</b> → pestaña ⑤ (Fig. 25)</td></tr>
-<tr><td><img src="docs/diapositivas/clima-09.jpg"><br><b>C9 · De la fórmula al código</b>: método 1 de π (Fig. 23–24)</td>
-<td><img src="docs/diapositivas/clima-10.jpg"><br><b>C10 · Arquitectura</b> → §2</td></tr>
-<tr><td><img src="docs/diapositivas/clima-11.jpg"><br><b>C11 · Heatmap de transiciones</b> → pestaña ② (Fig. 11)</td>
-<td><img src="docs/diapositivas/clima-12.jpg"><br><b>C12 · Teorema ergódico / convergencia</b> → pestaña ⑥ (Fig. 27)</td></tr>
-<tr><td><img src="docs/diapositivas/clima-13.jpg"><br><b>C13 · Producto final</b> → demo en vivo (Fig. 1)</td>
-<td><img src="docs/diapositivas/clima-14.jpg"><br><b>C14 · Conclusión</b></td></tr>
-<tr><td><img src="docs/diapositivas/clima-15.jpg"><br><b>C15 · Preguntas</b> (§10)</td><td></td></tr>
-</table>
-
-### 8.2 Presentación de mercado (11 diapositivas)
-
-<table class="slides">
-<tr><td><img src="docs/diapositivas/cripto-01.jpg"><br><b>K1 · Portada</b></td>
-<td><img src="docs/diapositivas/cripto-02.jpg"><br><b>K2 · Contexto</b>: DAT262 aplicado al mercado</td></tr>
-<tr><td><img src="docs/diapositivas/cripto-03.jpg"><br><b>K3 · Discretización</b> → §4.2, pestaña ① (Fig. 6)</td>
-<td><img src="docs/diapositivas/cripto-04.jpg"><br><b>K4 · Propiedad de Markov</b> → pestaña ③ (Fig. 19)</td></tr>
-<tr><td><img src="docs/diapositivas/cripto-05.jpg"><br><b>K5 · Matriz P</b> → pestaña ② (Fig. 14)</td>
-<td><img src="docs/diapositivas/cripto-06.jpg"><br><b>K6 · Largo plazo</b> → pestañas ⑤ y ⑥</td></tr>
-<tr><td><img src="docs/diapositivas/cripto-07.jpg"><br><b>K7 · Arquitectura</b> → §2</td>
-<td><img src="docs/diapositivas/cripto-08.jpg"><br><b>K8 · Heatmap y μᵢ</b> → pestañas ② y ⑤</td></tr>
-<tr><td><img src="docs/diapositivas/cripto-09.jpg"><br><b>K9 · Curvas de convergencia</b> → pestaña ⑥ (Fig. 30)</td>
-<td><img src="docs/diapositivas/cripto-10.jpg"><br><b>K10 · Despliegue</b> (QR y URL)</td></tr>
-<tr><td><img src="docs/diapositivas/cripto-11.jpg"><br><b>K11 · Síntesis</b></td><td></td></tr>
-</table>
-
-### 8.3 ⚠️ Diferencias entre las diapositivas y el sistema real
-
-Las diapositivas usan **valores ilustrativos** y describen algunas tecnologías que no son las
-que usa el código. Si el jurado compara la diapositiva con la app en vivo, conviene
-anticiparlo: *"en la diapositiva usamos una matriz de ejemplo; los valores reales con los
-datos son los que vemos en la app"*.
-
-| Diapositiva | Dice | Sistema real (app con datos locales) |
-|---|---|---|
-| C5, C11 | P = [[0.7, 0.2, 0.1], [0.3, 0.4, 0.3], [0.2, 0.4, 0.4]] | P = [[0.723, 0.249, 0.028], [0.234, 0.580, 0.187], [0.052, 0.466, 0.482]] |
-| C7, C12 | π = (6/13, 4/13, 3/13) ≈ (0.46, 0.31, 0.23) (correcto **para la P de ejemplo**) | π = (0.395, 0.429, 0.176) |
-| C8 | μ = 2.16, 3.25, 4.33 días | μ = 2.53, 2.33, 5.69 días |
-| C12 | Olvida el estado inicial en ~10 pasos | Tiempo de mezcla = 8 días |
-| C10 | Dataset CSV (SENAMHI), Flask/Streamlit, Matplotlib/Seaborn | `data.json` de **Open-Meteo**, **Streamlit**, **Plotly**, caché SQLite |
-| K3 | Retorno logarítmico Rₜ = ln(Pₜ/Pₜ₋₁) | Retorno **simple** (Pₜ − Pₜ₋₁)/Pₜ₋₁ (`daily_returns`); a escala diaria son casi iguales |
-| K5 | P = [[0.45, 0.35, 0.20], [0.15, 0.60, 0.25], [0.10, 0.20, 0.70]] | BTC: P = [[0.259, 0.531, 0.210], [0.212, 0.608, 0.180], [0.200, 0.662, 0.138]] |
-| K8, K10 | μ = 8, 4, 14 días | BTC: μ = 4.54, 1.66, 5.59 días |
-| K9 | Oscila y converge en ~60–100 pasos | BTC converge en 2 pasos (\|λ₂\| = 0.04) |
-| K7 | Dataset local (.csv) | `data.json` + CoinGecko/Frankfurter + caché SQLite |
-| C13, K10 | Despliegue en Render | El README recomienda Streamlit Community Cloud (ambos sirven) |
+- **Presentación única:** `Presentacion_Cadenas_de_Markov_DAT262.pptx` (40 diapositivas, los dos casos).
+  Sus diapositivas exportadas están en `docs/diapositivas/`.
+- **Guion único:** `GUION.md` (y `docs/Guion_Exposicion_Markov.pdf`): texto para leer por diapositiva,
+  el sistema apartado por apartado, el recorrido de la demo y los datos de desarrollo (IA, Python, APIs).
+  El mismo texto está en las notas del orador de cada diapositiva.
 
 ---
 
-## 9. Guión de exposición (~20 minutos)
-
-> Sugerencia: si son varios expositores, dividir en **A** (introducción + datos),
-> **B** (matriz P + Markov), **C** (predicción + estacionaria) y **D** (convergencia +
-> cripto + cierre). Tener la app abierta en clima con datos locales (sin depender de internet)
-> y alternar: 🖼️ = diapositiva a proyectar, 📍 = pantalla de la app a mostrar.
-
-### Bloque 1 — Introducción (2 min) · Expositor A
-🖼️ C1 → C2 · 📍 —
-
-> "Buenos días. ¿Si hoy llovió en La Paz, qué tan probable es que mañana también llueva?
-> ¿Y si Bitcoin cayó hoy, caerá mañana? Ambas preguntas tienen la misma estructura: un
-> sistema que cada día está en uno de varios estados y salta de uno a otro con cierta
-> probabilidad. Eso es una **cadena de Markov en tiempo discreto**.
->
-> Construimos dos aplicaciones web que aplican paso a paso la teoría del Capítulo 3 de
-> DAT262 a datos reales: una de **clima** con Open-Meteo y otra de **mercados** con
-> CoinGecko y Frankfurter. Las dos usan **exactamente el mismo motor matemático**; solo
-> cambia cómo definimos los estados."
-
-### Bloque 2 — Arquitectura (2 min) · Expositor A
-🖼️ C10 · 📍 Figura 1 (vista general) y Figura 3 (barra lateral)
-
-> "El sistema tiene cuatro capas. **Datos**: descargamos de una API pública y guardamos en
-> una caché SQLite para no repetir consultas; si no hay internet usamos un `data.json`
-> local con 1 096 días de La Paz. **Discretización**: convertimos milímetros o retornos en
-> 3 estados. **Motor**: un módulo de NumPy y SciPy que hace todos los cálculos. **Interfaz**:
-> Streamlit con gráficas Plotly, organizada en pestañas que siguen el orden del capítulo.
-> Además, tenemos pruebas automáticas que validan el motor con los ejemplos del libro."
-
-### Bloque 3 — Pestaña ① Datos y estados (2 min) · Expositor A
-🖼️ C3 · 📍 Figuras 4, 5 y 10 (pestaña ①)
-
-> "Un proceso estocástico es una familia de variables aleatorias Xₜ indexadas por el tiempo.
-> Aquí t es el día y el espacio de estados es S = {Seco, Lluvia leve, Lluvia intensa}.
-> La regla es: 0 mm es seco, menos de 5 mm es leve y 5 mm o más es intensa. Los umbrales
-> se pueden mover desde la barra lateral.
->
-> Lo que vemos es **una sola trayectoria** del proceso: la historia que realmente ocurrió.
-> En el gráfico mensual se nota algo importante: en enero casi todos los días llueve y en
-> julio casi ninguno. Volveremos a esto."
-
-### Bloque 4 — Pestaña ② Matriz P (3 min) · Expositor B
-🖼️ C5 → C11 · 📍 Figuras 11, 12 y 13 (pestaña ②)
-
-> "Contamos cuántas veces a un día en el estado i le siguió un día en el estado j: eso es
-> Nᵢⱼ. Por ejemplo, hubo 433 días secos; 313 fueron seguidos de otro seco, 108 de lluvia
-> leve y 12 de lluvia intensa. Dividimos entre el total de la fila y obtenemos el
-> **estimador de máxima verosimilitud**: p̂₁₁ = 313/433 = 0.72. Cada fila suma 1 porque
-> es una distribución de probabilidad: desde 'seco', a dónde voy mañana.
->
-> La diagonal es la **persistencia**: un día seco tiene 72 % de probabilidad de repetirse.
-> Y además mostramos el **intervalo de confianza al 95 %**: cuantos menos datos tiene una
-> fila, más ancho es el intervalo y menos confiable es esa probabilidad."
-
-*(Nota: la matriz de la diapositiva C5 es ilustrativa; los valores reales son los de la app.)*
-
-### Bloque 5 — Pestaña ③ Propiedad de Markov (3 min) · Expositor B
-🖼️ C4 · 📍 Figuras 15, 16 y luego 18 (cambio de temporada en vivo)
-
-> "Todo el modelo descansa en un supuesto: **el futuro depende solo del presente**, no de
-> ayer ni de anteayer. ¿Se cumple con datos reales? Lo comprobamos con el contraste de
-> **Anderson–Goodman**: contamos tripletas ayer–hoy–mañana y, para cada estado de hoy,
-> vemos si saber cómo fue ayer cambia la probabilidad de mañana. Es una prueba χ² de
-> independencia con 12 grados de libertad.
->
-> Con todo el año, χ² = 58.3 y el p-valor es prácticamente cero: **se rechaza**. ¿Por qué?
-> Porque la matriz no es la misma en época de lluvias que en época seca: el modelo supone
-> homogeneidad temporal. Si filtramos solo la época de lluvias…"
-
-*(Barra lateral → Temporada → «Época de lluvias (Dic–Mar)», Figura 18.)*
-
-> "…χ² = 18.6, p-valor ≈ 0.10, **no se rechaza**. Dentro de una temporada la cadena de
-> Markov de orden 1 describe bien los datos. La prueba no solo valida el modelo: nos dice
-> cómo usarlo correctamente."
-
-*(Volver a «Todo el año» para lo que sigue.)*
-
-### Bloque 6 — Pestaña ④ Predicción Pⁿ (2 min) · Expositor C
-🖼️ C6 · 📍 Figuras 20, 21 y 22 (pestaña ④)
-
-> "Si P da las probabilidades a un día, ¿cómo predecimos a n días? Con las ecuaciones de
-> **Chapman–Kolmogorov**: la probabilidad en n pasos es la entrada de Pⁿ. Por ejemplo, para
-> ir de Seco a Lluvia intensa en dos días hay tres caminos: seco-seco-intensa,
-> seco-leve-intensa y seco-intensa-intensa. Sumamos sus probabilidades:
-> 0.020 + 0.047 + 0.013 = **0.080**. Eso es exactamente multiplicar la matriz por sí misma.
->
-> En general πₙ = π₀Pⁿ. Si hoy está seco, a 7 días la distribución es 40.8 % seco, 42.3 %
-> leve y 16.9 % intensa, casi igual al equilibrio: el estado de hoy ya influye muy poco."
-
-### Bloque 7 — Pestaña ⑤ Distribución estacionaria (3 min) · Expositor C
-🖼️ C7 → C9 → C8 · 📍 Figuras 23, 24, 25 y 26 (pestaña ⑤)
-
-> "Si seguimos multiplicando, llegamos a un vector que ya no cambia: πP = π. Es la
-> **distribución estacionaria**. La calculamos de tres formas: resolviendo el sistema
-> lineal reemplazando una ecuación redundante por π₁+π₂+π₃ = 1 (este es el código de la
-> diapositiva); como el autovector de P con autovalor 1; y con el método de potencia, que
-> es la idea de PageRank. Los tres dan lo mismo: **39.5 % seco, 42.9 % leve, 17.6 % intensa**.
->
-> Y π tiene una interpretación muy concreta: es la **fracción del tiempo** en cada estado.
-> Comparado con lo observado en los datos: 39.5 % contra 39.5 %, 17.6 % contra 17.5 %.
->
-> De π salen dos tiempos: el **tiempo medio de retorno** μᵢ = 1/πᵢ (después de una lluvia
-> intensa pasan en promedio 5.7 días hasta la siguiente) y la **duración media de una
-> racha**, 1/(1 − pᵢᵢ), porque la permanencia es geométrica: una racha seca dura en
-> promedio 3.6 días. En confiabilidad esto se llama MTTF."
-
-### Bloque 8 — Pestaña ⑥ Convergencia y ergodicidad (2 min) · Expositor D
-🖼️ C12 · 📍 Figuras 27, 28, 29, 31 y 32 (pestaña ⑥)
-
-> "¿Por qué podemos confiar en que π existe y es única? Por el teorema de convergencia:
-> si la cadena es **finita, irreducible y aperiódica**, es **ergódica**, y Pⁿ converge a
-> una matriz con todas sus filas iguales a π. Aquí todas las entradas de P son positivas,
-> así que todos los estados se comunican y d(i) = 1.
->
-> En estas gráficas vemos la **pérdida de memoria**: partiendo de seco, leve o intensa, las
-> curvas se juntan. La velocidad depende del segundo autovalor: el error decae como |λ₂|ⁿ.
-> Con |λ₂| = 0.59, la cadena olvida su estado inicial en unos **8 días**.
->
-> Finalmente, simulamos 10 000 días con Monte Carlo usando la P estimada y la fracción
-> de tiempo en cada estado converge a π: es el **teorema ergódico** comprobado numéricamente."
-
-### Bloque 9 — Aplicación cripto (2 min) · Expositor D
-🖼️ K3 → K5 → K9 · 📍 Figuras 2, 6, 14, 19 y 30; opcional Figuras 7–8 (USD/EUR)
-
-*(Abrir la app de mercado con Bitcoin, datos locales.)*
-
-> "Mismo motor, otro fenómeno. Calculamos el retorno diario y lo clasificamos en bajista
-> (< −1.5 %), lateral o alcista (> +1.5 %). Para divisas, que casi nunca se mueven 1.5 %,
-> usamos umbrales por volatilidad ±0.5σ o terciles.
->
-> El resultado es muy interesante: las tres filas de P son casi iguales, |λ₂| ≈ 0.04 y el
-> tiempo de mezcla es 2 días. El mercado **casi no tiene memoria**: saber cómo fue hoy
-> apenas ayuda a predecir mañana, lo cual es consistente con la hipótesis de mercado
-> eficiente. El clima, en cambio, sí tiene memoria. El modelo nos permite **cuantificar**
-> esa diferencia. (Herramienta educativa, no es recomendación de inversión.)"
-
-### Bloque 10 — Validación y cierre (1 min) · Expositor D
-🖼️ C13 → C14 → C15 · 📍 —
-
-> "Validamos el motor con pruebas automáticas usando los ejemplos resueltos del libro.
-> Al hacerlo encontramos una errata: en la Aplicación 7.2 el vector reportado no cumple
-> πP = π; la solución exacta es (5/6, 1/8, 1/24).
->
-> En conclusión: con una matriz 3×3 estimada a partir de datos podemos predecir a corto
-> plazo, describir el comportamiento a largo plazo, medir rachas y tiempos de retorno y,
-> lo más importante, **verificar estadísticamente** si el supuesto de Markov es válido.
-> Muchas gracias."
-
----
-
-## 10. Preguntas probables del jurado y respuestas
+## 9. Preguntas probables del jurado y respuestas
 
 **¿Por qué 3 estados y no más?**
 Equilibrio entre detalle y cantidad de datos. Con k estados hay k(k−1) parámetros libres;
@@ -920,10 +743,6 @@ asignan a un mismo evento. d(n) toma el peor estado inicial.
 **¿Por qué excluyen transiciones entre días no consecutivos?**
 Si filtramos marzo y diciembre, el 31-mar y el 1-dic quedan "pegados" pero no son días
 seguidos; contarlos introduciría transiciones falsas. `consecutive_mask` y `valid` lo evitan.
-
-**¿Por qué los números de las diapositivas no coinciden con la app?**
-Las diapositivas usan una matriz de ejemplo para explicar el concepto; la app calcula P con
-los datos reales (ver §8.3).
 
 **¿Por qué Streamlit y no Vercel?**
 Streamlit necesita un servidor Python con WebSockets persistentes; Vercel es serverless.
