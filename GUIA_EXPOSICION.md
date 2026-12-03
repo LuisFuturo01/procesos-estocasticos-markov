@@ -8,12 +8,12 @@ está hablando. Al final hay un **guión de exposición** y un banco de **pregun
 
 Los números y capturas se obtuvieron con los datos locales del repositorio
 (`markov-clima/data.json` y `markov-cripto/data.json`) y los valores por defecto de la app.
-Versión PDF: `docs/Guia_Exposicion_Markov.pdf`. **El guion para leer en la exposición está en `GUION.md`** (uno solo, por diapositiva) y la presentación en `Presentacion_Cadenas_de_Markov_DAT262.pptx`.
+Versión PDF: `docs/Guia_Exposicion_Markov.pdf`. **El guion para leer en la exposición está en `GUION.md`** (uno solo: diapositivas 1–15 y luego los sistemas, apartado por apartado) y la presentación en `Presentacion_Cadenas_de_Markov_DAT262.pptx`.
 
 **Casos de aplicación:** la app de clima es una *alerta temprana de lluvias intensas* para la gestión de riesgos de la Alcaldía de La Paz; la app de mercado es un *monitor de riesgo* para plataformas de intercambio cripto (tipo Binance). Ambas abren con un **🎯 Panel de decisión** y conservan las 7 pestañas técnicas que se explican aquí.
 
 **Cómo leer las capturas:** cada figura indica su ubicación con 📍
-*App › Pestaña › Apartado*, y cada bloque del guión indica 🖼️ la diapositiva a proyectar.
+*App › Pestaña › Apartado*, y el guion para exponer (diapositivas y recorrido por los sistemas) está en `GUION.md`.
 
 ---
 
@@ -700,11 +700,12 @@ Umbrales USD/EUR calculados: −0.217 % y +0.204 %.
 
 ## 8. Presentación y guion
 
-- **Presentación única:** `Presentacion_Cadenas_de_Markov_DAT262.pptx` (40 diapositivas, los dos casos).
+- **Presentación única:** `Presentacion_Cadenas_de_Markov_DAT262.pptx` (15 diapositivas: problema, objetivos y teoría; la 15 da paso a los sistemas).
   Sus diapositivas exportadas están en `docs/diapositivas/`.
-- **Guion único:** `GUION.md` (y `docs/Guion_Exposicion_Markov.pdf`): texto para leer por diapositiva,
-  el sistema apartado por apartado, el recorrido de la demo y los datos de desarrollo (IA, Python, APIs).
-  El mismo texto está en las notas del orador de cada diapositiva.
+- **Guion único:** `GUION.md` (y `docs/Guion_Exposicion_Markov.pdf`): texto para las diapositivas 1–15
+  (el mismo que las notas del orador) y, desde la 15, el recorrido por los dos sistemas indicando en
+  cada paso a qué apartado vamos, qué hacemos en él y qué decimos; además, los datos de desarrollo
+  (IA, Python, APIs) y las preguntas probables.
 
 ---
 

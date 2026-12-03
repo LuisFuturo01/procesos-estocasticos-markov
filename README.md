@@ -7,7 +7,7 @@ Este repositorio contiene dos proyectos interactivos basados en Cadenas de Marko
 
 Ambas abren con un **🎯 Panel de decisión** (nivel de alerta BAJO/MEDIO/ALTO para mañana, probabilidad del evento en la semana, días esperados en el mes, duración de rachas y tiempo hasta el próximo evento) y conservan las 7 pestañas técnicas del Capítulo 3.
 
-**Material de exposición:** `Presentacion_Cadenas_de_Markov_DAT262.pptx` (presentación única, 40 diapositivas con notas del orador), `GUION.md` / `docs/Guion_Exposicion_Markov.pdf` (guion único para leer por diapositiva, con el sistema apartado por apartado y los datos de desarrollo) y `GUIA_EXPOSICION.md` / `docs/Guia_Exposicion_Markov.pdf` (guía técnica de la matemática).
+**Material de exposición:** `Presentacion_Cadenas_de_Markov_DAT262.pptx` (presentación única, 15 diapositivas con notas del orador; la 15 da paso a los sistemas), `GUION.md` / `docs/Guion_Exposicion_Markov.pdf` (guion único: diapositivas 1–15 y después el recorrido por los dos sistemas, indicando a qué apartado vamos, qué hacemos y qué decimos) y `GUIA_EXPOSICION.md` / `docs/Guia_Exposicion_Markov.pdf` (guía técnica de la matemática).
 
 ---
 
