@@ -1,0 +1,16 @@
+CADENAS DE MARKOV EN TIEMPO DISCRETO - DAT 262 (UMSA)
+Estudiante: Luis Alejandro Zeballos Quiroz
+Docente: Amilcar Miranda
+
+LINKS DE LOS SISTEMAS
+=====================
+
+1) Sistema 1 - markov-clima
+   Alerta temprana de lluvias intensas - La Paz (datos: Open-Meteo)
+   Link: [PEGAR AQUI EL LINK DEL SISTEMA DE CLIMA]
+
+2) Sistema 2 - markov-cripto
+   Monitor de riesgo de mercado cripto (datos: CoinGecko y Frankfurter)
+   Link: [PEGAR AQUI EL LINK DEL SISTEMA DE CRIPTO]
+
+Codigo fuente: https://github.com/LuisFuturo01/procesos-estocasticos-markov
